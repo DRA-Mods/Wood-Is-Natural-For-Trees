@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using HarmonyLib;
+﻿using HarmonyLib;
 using RimWorld;
 using Verse;
 
@@ -7,24 +6,40 @@ namespace WoodIsNaturalForTrees;
 
 internal static class HarmonyPatches
 {
+    // Picks the classification for the cost list that applies at the current difficulty,
+    // the same way BuildableDef.CostList does. CostListForDifficulty.Applies caches its
+    // result per Difficulty instance, so this stays cheap.
+    private static NaturalType GetNaturalType(ThingDef def)
+    {
+        var forDifficulty = def.costListForDifficulty;
+        if (forDifficulty is { Applies: true })
+            return forDifficulty.IsNatural();
+        return def.building.IsNatural();
+    }
+
     [HarmonyPatch(typeof(MeditationUtility), nameof(MeditationUtility.CountsAsArtificialBuilding), typeof(Thing))]
     private static class PatchCountsAsArtificialBuildingThing
     {
         private static void Postfix(Thing t, ref bool __result)
         {
-            if (
-                // No point checking for more stuff if it's not artificial already
-                !__result ||
-                // Make sure that the thing actually has any stuff
-                t.Stuff?.stuffProps?.categories == null ||
-                // Check if we have any stuff that's allowed at all first
-                !WoodIsNaturalForTreesMod.settings.stuffMadeFrom.Any() ||
-                // Make sure what we're placing isn't a nature shrine or similar thing, as it'll end up not being affected by artificial buildings until reload
-                !t.def.building.artificialForMeditationPurposes)
-                return;
-
-            if (t.Stuff.stuffProps.categories.All(c => WoodIsNaturalForTreesMod.settings.stuffMadeFrom.Contains(c)))
+            if (__result && t is Building building && IsNatural(building))
                 __result = false;
+        }
+
+        // Not cached on the building itself. Its constructor runs before ThingMaker or
+        // ExposeData set its Stuff, and Stuff can be changed later without a hookable
+        // call. Both values read here are cached on the defs, so this stays cheap.
+        private static bool IsNatural(Building building)
+        {
+            if (building.def.building == null)
+                return false;
+
+            return GetNaturalType(building.def) switch
+            {
+                NaturalType.Always => true,
+                NaturalType.DependsOnStuff => building.Stuff?.stuffProps?.IsNatural() == true,
+                _ => false
+            };
         }
     }
 
@@ -33,19 +48,7 @@ internal static class HarmonyPatches
     {
         private static void Postfix(ThingDef def, ref bool __result)
         {
-            if (
-                // No point checking for more stuff if it's not artificial already
-                !__result ||
-                // Check if we have any stuff that's allowed at all first
-                !WoodIsNaturalForTreesMod.settings.stuffMadeFrom.Any() ||
-                Find.DesignatorManager.SelectedDesignator is not Designator_Place place ||
-                // Make sure that the thing actually has any stuff
-                place.StuffDef?.stuffProps?.categories == null ||
-                // Make sure what we're placing isn't a nature shrine or similar thing, as it'll end up not being affected by artificial buildings until reload
-                (place.PlacingDef is ThingDef thingDef && !thingDef.building.artificialForMeditationPurposes))
-                return;
-
-            if (place.StuffDef.stuffProps.categories.All(c => WoodIsNaturalForTreesMod.settings.stuffMadeFrom.Contains(c)))
+            if (__result && def?.building != null && GetNaturalType(def) == NaturalType.Always)
                 __result = false;
         }
     }

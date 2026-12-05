@@ -1,4 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
   <WoodIsNaturalAllowedTypes>Allowed types:</WoodIsNaturalAllowedTypes>
+  <WoodIsNaturalCannotModifyWhenRunningGame>Settings cannot be changed while a game is running. Return to the main menu to change them.</WoodIsNaturalCannotModifyWhenRunningGame>
+  <WoodIsNaturalMinimumPercentage>Minimum natural material share</WoodIsNaturalMinimumPercentage>
+  <WoodIsNaturalMinimumPercentageTooltip>The minimum share of a building's total cost that has to be made of allowed materials for it to count as natural.</WoodIsNaturalMinimumPercentageTooltip>
 </LanguageData>
