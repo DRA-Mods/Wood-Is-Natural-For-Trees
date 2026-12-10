@@ -32,6 +32,19 @@ public class WoodIsNaturalForTreesMod : Mod
         Settings.ApplyChangesIfNeeded();
     }
 
+    // Vanilla only clears the per-map caches of artificial buildings when one spawns or despawns,
+    // so they have to be cleared whenever the classification changes during a game.
+    // Everything else in vanilla that depends on it either asks these caches or rechecks on its own shortly.
+    internal static void ClearArtificialBuildingCaches()
+    {
+        if (Current.Game == null)
+            return;
+
+        var maps = Find.Maps;
+        for (var i = 0; i < maps.Count; i++)
+            maps[i].listerArtificialBuildingsForMeditation.artificialBuildingsPerCell.Clear();
+    }
+
     internal static void RegenerateDefData()
     {
         // Cache whether each material (any item, stuff or not) is natural first,
@@ -60,6 +73,8 @@ public class WoodIsNaturalForTreesMod : Mod
             if (x.costListForDifficulty is { } forDifficulty)
                 forDifficulty.IsNatural() = Classify(x, forDifficulty.costList, forDifficulty.costStuffCount, naturalStuff);
         });
+
+        ClearArtificialBuildingCaches();
     }
 
     private static NaturalType Classify(ThingDef def, List<ThingDefCountClass> costList, int costStuffCount, List<ThingDef> naturalStuff)

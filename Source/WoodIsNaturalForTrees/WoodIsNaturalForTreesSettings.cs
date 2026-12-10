@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Multiplayer.API;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -10,8 +11,9 @@ public class WoodIsNaturalForTreesSettings : ModSettings
     private const float DefaultMinimumPercentage = 0.75f;
     private static HashSet<string> DefaultCategories() => [nameof(StuffCategoryDefOf.Woody)];
 
-    // Def data can't be regenerated while a game is running, so settings are locked then
-    public static bool EditingDisabled => Current.Game != null;
+    // Locked in Multiplayer, where every player has to keep the same settings for the game to stay in sync.
+    // Multiplayer checks that the settings files match on join, so they only need to stay unchanged after that.
+    public static bool EditingDisabled => MP.IsInMultiplayer;
 
     public float minimumPercentage = DefaultMinimumPercentage;
     public HashSet<string> thingsMadeFromStuffCategoryDef = DefaultCategories();
@@ -45,7 +47,7 @@ public class WoodIsNaturalForTreesSettings : ModSettings
         if (EditingDisabled)
         {
             using (new TextBlock(Color.red))
-                listing.Label("WoodIsNaturalCannotModifyWhenRunningGame".Translate());
+                listing.Label("WoodIsNaturalCannotModifyInMultiplayer".Translate());
         }
 
         var newValue = listing.SliderLabeled("WoodIsNaturalMinimumPercentage".Translate(), minimumPercentage, 0f, 1f, tooltip: "WoodIsNaturalMinimumPercentageTooltip".Translate(), disabled: EditingDisabled);

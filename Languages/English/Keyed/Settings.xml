@@ -2,7 +2,7 @@
 <LanguageData>
 
   <!-- Generic settings -->
-  <WoodIsNaturalCannotModifyWhenRunningGame>Settings cannot be changed while a game is running. Return to the main menu to change them.</WoodIsNaturalCannotModifyWhenRunningGame>
+  <WoodIsNaturalCannotModifyInMultiplayer>Settings cannot be changed during a Multiplayer session, as every player has to use the same settings.</WoodIsNaturalCannotModifyInMultiplayer>
   <WoodIsNaturalMinimumPercentage>Minimum natural material share</WoodIsNaturalMinimumPercentage>
   <WoodIsNaturalMinimumPercentageTooltip>The minimum share of a building's total cost that has to be made of allowed materials for it to count as natural.</WoodIsNaturalMinimumPercentageTooltip>
 

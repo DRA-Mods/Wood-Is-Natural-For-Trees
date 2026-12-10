@@ -93,11 +93,6 @@ internal static class HarmonyPatches
     [HarmonyPatch(typeof(Page_SelectStorytellerInGame), nameof(Page_SelectStorytellerInGame.PreClose))]
     private static class PatchSelectStorytellerInGameClose
     {
-        private static void Postfix()
-        {
-            var maps = Find.Maps;
-            for (var i = 0; i < maps.Count; i++)
-                maps[i].listerArtificialBuildingsForMeditation.artificialBuildingsPerCell.Clear();
-        }
+        private static void Postfix() => WoodIsNaturalForTreesMod.ClearArtificialBuildingCaches();
     }
 }

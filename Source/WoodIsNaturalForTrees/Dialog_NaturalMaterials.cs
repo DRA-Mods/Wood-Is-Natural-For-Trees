@@ -112,7 +112,7 @@ public class Dialog_NaturalMaterials : Window
             curY += height + 4f;
         }
 
-        string description = (EditingDisabled ? "WoodIsNaturalCannotModifyWhenRunningGame" : "WoodIsNaturalMaterialsDescription").Translate();
+        string description = (EditingDisabled ? "WoodIsNaturalCannotModifyInMultiplayer" : "WoodIsNaturalMaterialsDescription").Translate();
         using (new TextBlock(EditingDisabled ? Color.red : Color.gray))
         {
             var height = Text.CalcHeight(description, inRect.width);
