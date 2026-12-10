@@ -14,7 +14,8 @@ public static class Injections
     [InjectedField(Default = NaturalType.Never)]
     public static extern ref NaturalType IsNatural(this CostListForDifficulty costs);
 
-    // Cached result of StuffExtensions.IsStuffNatural for stuff defs, filled in by RegenerateDefData
+    // Cached result of MaterialExtensions.CalculateIsNaturalMaterial, filled in by RegenerateDefData.
+    // On ThingDef rather than StuffProperties, as building ingredients don't have to be stuff.
     [InjectedField(Default = false)]
-    public static extern ref bool IsNatural(this StuffProperties props);
+    public static extern ref bool IsNaturalMaterial(this ThingDef def);
 }

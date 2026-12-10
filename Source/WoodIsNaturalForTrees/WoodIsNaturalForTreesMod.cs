@@ -9,8 +9,6 @@ namespace WoodIsNaturalForTrees;
 
 public class WoodIsNaturalForTreesMod : Mod
 {
-    internal static Harmony Harmony { get; } = new("Dra.WoodIsNaturalForTrees");
-
     public static WoodIsNaturalForTreesSettings Settings { get; private set; }
 
     public WoodIsNaturalForTreesMod(ModContentPack content) : base(content)
@@ -21,7 +19,7 @@ public class WoodIsNaturalForTreesMod : Mod
             RegenerateDefData();
         });
 
-        Harmony.PatchAll(Assembly.GetExecutingAssembly());
+        new Harmony("Dra.WoodIsNaturalForTrees").PatchAll(Assembly.GetExecutingAssembly());
     }
 
     public override void DoSettingsWindowContents(Rect inRect) => Settings.DoSettingsWindowContents(inRect);
@@ -36,34 +34,35 @@ public class WoodIsNaturalForTreesMod : Mod
 
     internal static void RegenerateDefData()
     {
-        // Cache whether each stuff is natural first, as the building pass below and
-        // the per-building checks during the game both read it.
+        // Cache whether each material (any item, stuff or not) is natural first,
+        // as the building pass below and the per-building checks during the game both read it.
         Parallel.ForEach(DefDatabase<ThingDef>.AllDefsListForReading, x =>
         {
-            x?.stuffProps?.IsNatural() = x.IsStuffNatural();
+            x?.IsNaturalMaterial() = x.CalculateIsNaturalMaterial();
         });
+
+        // Stuff that is natural, by category or by override. A building only depends on
+        // its stuff if it can be made from at least one of these.
+        var naturalStuff = DefDatabase<ThingDef>.AllDefsListForReading.FindAll(x => x is { IsStuff: true } && x.IsNaturalMaterial());
 
         // Cache if a building is natural, not, or depends on stuff.
         // Needs a second pass, since this data depends on the data set in first pass.
         Parallel.ForEach(DefDatabase<ThingDef>.AllDefsListForReading, x =>
         {
-            if (x?.building == null || x.category != ThingCategory.Building)
+            if (x is not { IsClassifiedBuilding: true })
                 return;
 
             // Read the fields directly instead of the CostList/CostStuffCount properties.
             // Those pick a variant based on the current difficulty, while both variants
             // need classifying here so the game can switch between them at any time.
-            x.building.IsNatural() = Classify(x, x.costList, x.costStuffCount);
+            x.building.IsNatural() = Classify(x, x.costList, x.costStuffCount, naturalStuff);
 
-            if (x.costListForDifficulty != null)
-            {
-                var forDifficulty = x.costListForDifficulty;
-                forDifficulty.IsNatural() = Classify(x, forDifficulty.costList, forDifficulty.costStuffCount);
-            }
+            if (x.costListForDifficulty is { } forDifficulty)
+                forDifficulty.IsNatural() = Classify(x, forDifficulty.costList, forDifficulty.costStuffCount, naturalStuff);
         });
     }
 
-    private static NaturalType Classify(ThingDef def, List<ThingDefCountClass> costList, int costStuffCount)
+    private static NaturalType Classify(ThingDef def, List<ThingDefCountClass> costList, int costStuffCount, List<ThingDef> naturalStuff)
     {
         // Get the base cost (depending on if stuffable or not)
         var stuffCost = def.MadeFromStuff ? costStuffCount : 0;
@@ -77,7 +76,7 @@ public class WoodIsNaturalForTreesMod : Mod
             {
                 var thingCost = costList[i];
                 cost += thingCost.count;
-                if (thingCost.thingDef?.stuffProps?.IsNatural() == true)
+                if (thingCost.thingDef?.IsNaturalMaterial() == true)
                     allowedCost += thingCost.count;
             }
         }
@@ -87,8 +86,19 @@ public class WoodIsNaturalForTreesMod : Mod
             return NaturalType.Never;
         if (allowedCost >= cost * Settings.minimumPercentage)
             return NaturalType.Always;
-        if (stuffCost > 0 && allowedCost + stuffCost >= cost * Settings.minimumPercentage && def.stuffCategories.IsAnyNatural())
+        if (stuffCost > 0 && allowedCost + stuffCost >= cost * Settings.minimumPercentage && CanBeMadeFromAny(def, naturalStuff))
             return NaturalType.DependsOnStuff;
         return NaturalType.Never;
+    }
+
+    private static bool CanBeMadeFromAny(ThingDef def, List<ThingDef> stuff)
+    {
+        for (var i = 0; i < stuff.Count; i++)
+        {
+            if (stuff[i].stuffProps.CanMake(def))
+                return true;
+        }
+
+        return false;
     }
 }

@@ -7,30 +7,33 @@ namespace WoodIsNaturalForTrees;
 
 public class WoodIsNaturalForTreesSettings : ModSettings
 {
-    public float minimumPercentage = 0.75f;
-    public HashSet<string> thingsMadeFromStuffCategoryDef = [nameof(StuffCategoryDefOf.Woody)];
+    private const float DefaultMinimumPercentage = 0.75f;
+    private static HashSet<string> DefaultCategories() => [nameof(StuffCategoryDefOf.Woody)];
+
+    // Def data can't be regenerated while a game is running, so settings are locked then
+    public static bool EditingDisabled => Current.Game != null;
+
+    public float minimumPercentage = DefaultMinimumPercentage;
+    public HashSet<string> thingsMadeFromStuffCategoryDef = DefaultCategories();
+    // Per-material overrides, for stuff and other building ingredients alike.
+    // The name is kept from when only stuff was supported, so existing settings still load.
     public Dictionary<string, bool> thingsMadeFromStuffDef = [];
-    private bool anythingChanged = false;
+    internal bool anythingChanged;
 
     public override void ExposeData()
     {
         base.ExposeData();
 
-        Scribe_Values.Look(ref minimumPercentage, nameof(minimumPercentage), 0.75f);
+        Scribe_Values.Look(ref minimumPercentage, nameof(minimumPercentage), DefaultMinimumPercentage);
         Scribe_Collections.Look(ref thingsMadeFromStuffCategoryDef, nameof(thingsMadeFromStuffCategoryDef), LookMode.Value);
         Scribe_Collections.Look(ref thingsMadeFromStuffDef, nameof(thingsMadeFromStuffDef), LookMode.Value, LookMode.Value);
 
-        thingsMadeFromStuffCategoryDef ??= [nameof(StuffCategoryDefOf.Woody)];
+        thingsMadeFromStuffCategoryDef ??= DefaultCategories();
         thingsMadeFromStuffCategoryDef.RemoveWhere(x => x == null);
-
         thingsMadeFromStuffDef ??= [];
-        thingsMadeFromStuffDef.RemoveAll(x => x.Key == null);
 
-        if (Scribe.mode == LoadSaveMode.PostLoadInit)
-        {
-            thingsMadeFromStuffCategoryDef.RemoveWhere(x => !DefDatabase<StuffCategoryDef>.AllDefsListForReading.Any(def => def.defName == x));
-            thingsMadeFromStuffDef.RemoveAll(x => DefDatabase<ThingDef>.AllDefsListForReading.FirstOrDefault(def => def.defName == x.Key) is not { IsStuff: true });
-        }
+        // Names of defs that aren't loaded (for example from a disabled mod) are kept,
+        // so the settings for them come back when the mod is enabled again.
     }
 
     public void DoSettingsWindowContents(Rect inRect)
@@ -39,42 +42,57 @@ public class WoodIsNaturalForTreesSettings : ModSettings
         listing.Begin(inRect);
         listing.ColumnWidth = inRect.width - 20f;
 
-        if (Current.Game != null)
+        if (EditingDisabled)
         {
             using (new TextBlock(Color.red))
                 listing.Label("WoodIsNaturalCannotModifyWhenRunningGame".Translate());
         }
 
-        var newValue = listing.SliderLabeled("WoodIsNaturalMinimumPercentage".Translate(), minimumPercentage, 0f, 1f, tooltip: "WoodIsNaturalMinimumPercentageTooltip".Translate(), disabled: Current.Game != null);
+        var newValue = listing.SliderLabeled("WoodIsNaturalMinimumPercentage".Translate(), minimumPercentage, 0f, 1f, tooltip: "WoodIsNaturalMinimumPercentageTooltip".Translate(), disabled: EditingDisabled);
         if (newValue != minimumPercentage)
         {
             minimumPercentage = newValue;
             anythingChanged = true;
         }
 
-        listing.Label("WoodIsNaturalAllowedTypes".Translate());
+        listing.GapLine();
 
-        foreach (var def in DefDatabase<StuffCategoryDef>.AllDefs)
-        {
-            var value = thingsMadeFromStuffCategoryDef.Contains(def.defName);
-            var currentValue = value;
-            listing.CheckboxLabeled(def.label.CapitalizeFirst(), ref value, disabled: Current.Game != null);
-
-            if (currentValue == value) continue;
-            if (currentValue)
-                thingsMadeFromStuffCategoryDef.Remove(def.defName);
-            else
-                thingsMadeFromStuffCategoryDef.Add(def.defName);
-
-            anythingChanged = true;
-        }
+        if (listing.ButtonText("WoodIsNaturalMaterialsButton".Translate(LoadedCategoryCount(), LoadedOverrideCount())))
+            Find.WindowStack.Add(new Dialog_NaturalMaterials());
 
         listing.End();
     }
 
+    // The counts shown in the settings window leave out defs that aren't loaded
+    private int LoadedCategoryCount()
+    {
+        var count = 0;
+        foreach (var defName in thingsMadeFromStuffCategoryDef)
+        {
+            if (DefDatabase<StuffCategoryDef>.GetNamedSilentFail(defName) != null)
+                count++;
+        }
+
+        return count;
+    }
+
+    private int LoadedOverrideCount()
+    {
+        var count = 0;
+        foreach (var defName in thingsMadeFromStuffDef.Keys)
+        {
+            if (DefDatabase<ThingDef>.GetNamedSilentFail(defName) is { category: ThingCategory.Item })
+                count++;
+        }
+
+        return count;
+    }
+
+    public void ResetStuffCategories() => thingsMadeFromStuffCategoryDef = DefaultCategories();
+
     public void ApplyChangesIfNeeded()
     {
-        if (!anythingChanged || Current.Game != null)
+        if (!anythingChanged || EditingDisabled)
             return;
 
         anythingChanged = false;

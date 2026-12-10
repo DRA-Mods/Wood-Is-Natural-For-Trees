@@ -1,7 +1,29 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-  <WoodIsNaturalAllowedTypes>Allowed types:</WoodIsNaturalAllowedTypes>
+
+  <!-- Generic settings -->
   <WoodIsNaturalCannotModifyWhenRunningGame>Settings cannot be changed while a game is running. Return to the main menu to change them.</WoodIsNaturalCannotModifyWhenRunningGame>
   <WoodIsNaturalMinimumPercentage>Minimum natural material share</WoodIsNaturalMinimumPercentage>
   <WoodIsNaturalMinimumPercentageTooltip>The minimum share of a building's total cost that has to be made of allowed materials for it to count as natural.</WoodIsNaturalMinimumPercentageTooltip>
+
+  <!-- Settings window button -->
+  <WoodIsNaturalMaterialsButton>Natural materials ({0} categories, {1} overrides)...</WoodIsNaturalMaterialsButton>
+
+  <!-- Natural materials dialog -->
+  <WoodIsNaturalMaterialsTitle>Natural materials</WoodIsNaturalMaterialsTitle>
+  <WoodIsNaturalMaterialsDescription>Stuff counts as natural when all of its categories are checked, unless it has its own override. Other building ingredients only count as natural when checked one by one. Click a group to show its materials. A partially filled checkbox means the stuff follows its categories.</WoodIsNaturalMaterialsDescription>
+  <WoodIsNaturalResetCategories>Reset categories</WoodIsNaturalResetCategories>
+  <WoodIsNaturalClearOverrides>Clear all overrides</WoodIsNaturalClearOverrides>
+  <WoodIsNaturalGroupNaturalCount>{0}/{1} natural</WoodIsNaturalGroupNaturalCount>
+  <WoodIsNaturalOtherIngredients>Other ingredients</WoodIsNaturalOtherIngredients>
+  <WoodIsNaturalOtherIngredientsTooltip>Items used in building costs that aren't stuff, or are stuff without any category. They have no category default, so they're only natural when checked.</WoodIsNaturalOtherIngredientsTooltip>
+  <WoodIsNaturalOtherIngredientTooltip>Check to count this ingredient as natural. It's not natural otherwise.</WoodIsNaturalOtherIngredientTooltip>
+  <WoodIsNaturalStatusNatural>Natural (override)</WoodIsNaturalStatusNatural>
+  <WoodIsNaturalStatusNotNatural>Not natural (override)</WoodIsNaturalStatusNotNatural>
+  <WoodIsNaturalStatusDefaultNatural>Natural (category)</WoodIsNaturalStatusDefaultNatural>
+  <WoodIsNaturalStatusDefaultNotNatural>Not natural (category)</WoodIsNaturalStatusDefaultNotNatural>
+  <WoodIsNaturalStatusNoCategoryNotNatural>Not natural</WoodIsNaturalStatusNoCategoryNotNatural>
+  <WoodIsNaturalStuffOtherCategories>Also in: {0}. All of its categories have to be natural for it to count as natural without an override.</WoodIsNaturalStuffOtherCategories>
+  <WoodIsNaturalOverrideTooltip>Click to flip the category default. Click again to override it with the default value, and once more to follow the categories again.</WoodIsNaturalOverrideTooltip>
+
 </LanguageData>
