@@ -12,11 +12,13 @@
   </supportedVersions>
   <author>Sokyran, Hush</author>
   <description>
-Do you like my mods? You can support me on Ko-Fi: https://ko-fi.com/sokyran
+Do you like my mods? You can support:
+Patreon: https://patreon.com/Sokyran
+Ko-Fi: https://ko-fi.com/sokyran
 
-This mod makes Anima/Gauranlan/Polux trees, as well as nature shrines, consider any structure made out of wood as natural. Supported material types can be configured.
+This mod makes Anima/Gauranlan/Polux trees, as well as nature shrines, consider any structure made out of wood as natural. Supported materials can be configured.
 
-This only works with stuffable things (the ones where you can pick material for).
+1.7 supports configuring any building ingredient, and counts all ingredients. 1.6 and earlier only works with stuffable things (the ones where you can pick material for).
   </description>
   <modDependencies>
     <li>
