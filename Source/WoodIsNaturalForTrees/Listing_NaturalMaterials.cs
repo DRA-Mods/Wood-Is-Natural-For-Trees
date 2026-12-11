@@ -43,6 +43,8 @@ public class Listing_NaturalMaterials(Dialog_NaturalMaterials dialog) : Listing_
     // Stuff tooltips only depend on the defs, so they're built once, when first drawn
     private readonly Dictionary<NaturalMaterialRow, string> stuffTooltips = [];
 
+    private readonly CheckboxPainter painter = new();
+
     private bool searching;
     private Rect visibleRect;
 
@@ -68,6 +70,9 @@ public class Listing_NaturalMaterials(Dialog_NaturalMaterials dialog) : Listing_
 
             EndLine();
         }
+
+        // After the rows, so the painted state is drawn on top of them
+        painter.EndPainting();
     }
 
     private void DoGroup(MaterialGroup group)
@@ -96,10 +101,12 @@ public class Listing_NaturalMaterials(Dialog_NaturalMaterials dialog) : Listing_
             return;
 
         var category = group.category;
-        if (Checkbox(category.IsNatural()))
+        if (Checkbox(category.IsNatural()) is { } natural)
         {
-            if (!Settings.thingsMadeFromStuffCategoryDef.Remove(category.defName))
+            if (natural)
                 Settings.thingsMadeFromStuffCategoryDef.Add(category.defName);
+            else
+                Settings.thingsMadeFromStuffCategoryDef.Remove(category.defName);
             dialog.MarkChanged();
         }
     }
@@ -111,21 +118,28 @@ public class Listing_NaturalMaterials(Dialog_NaturalMaterials dialog) : Listing_
             stuffTooltips[row] = tooltip = GetStuffTooltip(row.Group.category, stuff);
         DoMaterialLabel(stuff, tooltip);
 
-        var state = Settings.thingsMadeFromStuffDef.TryGetValue(stuff.defName, out var value)
-            ? value ? MultiCheckboxState.On : MultiCheckboxState.Off
-            : MultiCheckboxState.Partial;
+        // Partial when the stuff has no override and follows its categories
+        var hasOverride = Settings.thingsMadeFromStuffDef.TryGetValue(stuff.defName, out var value);
+        var state = hasOverride ? StateFor(value) : MultiCheckboxState.Partial;
 
-        if (WidgetsExtended.CheckboxMulti(CheckboxRect(), state, EditingDisabled))
+        // The state a click changes it to. The first click flips the category default, as that's the usual
+        // reason to override it. The next ones go through the remaining override and back to the default.
+        var categoryDefault = stuff.IsNaturalMaterialByCategory();
+        MultiCheckboxState clickedState;
+        if (state == MultiCheckboxState.Partial)
+            clickedState = StateFor(!categoryDefault);
+        else if (value != categoryDefault)
+            clickedState = StateFor(categoryDefault);
+        else
+            clickedState = MultiCheckboxState.Partial;
+
+        // Painting can set any of the three states directly
+        if (painter.Checkbox(CheckboxRect(), state, clickedState, EditingDisabled, visibleRect: visibleRect) is { } newState)
         {
-            // The first click flips the category default, as that's the usual reason to override it.
-            // The next ones go through the remaining override and back to the default.
-            var categoryDefault = stuff.IsNaturalMaterialByCategory();
-            if (state == MultiCheckboxState.Partial)
-                Settings.thingsMadeFromStuffDef[stuff.defName] = !categoryDefault;
-            else if (value != categoryDefault)
-                Settings.thingsMadeFromStuffDef[stuff.defName] = categoryDefault;
-            else
+            if (newState == MultiCheckboxState.Partial)
                 Settings.thingsMadeFromStuffDef.Remove(stuff.defName);
+            else
+                Settings.thingsMadeFromStuffDef[stuff.defName] = newState == MultiCheckboxState.On;
             dialog.MarkChanged();
         }
     }
@@ -136,25 +150,26 @@ public class Listing_NaturalMaterials(Dialog_NaturalMaterials dialog) : Listing_
 
         // Without a category the default is always "not natural", so an override to natural
         // is the only one that does anything. Unchecking removes the override.
-        var natural = material.CalculateIsNaturalMaterial();
-        if (Checkbox(natural))
+        if (Checkbox(material.CalculateIsNaturalMaterial()) is { } natural)
         {
             if (natural)
-                Settings.thingsMadeFromStuffDef.Remove(material.defName);
-            else
                 Settings.thingsMadeFromStuffDef[material.defName] = true;
+            else
+                Settings.thingsMadeFromStuffDef.Remove(material.defName);
             dialog.MarkChanged();
         }
     }
 
-    // An on/off checkbox in the edit area of the current row. Returns true when it was toggled.
-    private bool Checkbox(bool value)
+    // An on/off checkbox in the edit area of the current row, which can also be painted.
+    // Returns the new value, or null when it wasn't changed.
+    private bool? Checkbox(bool value)
     {
-        var rect = CheckboxRect();
-        var newValue = value;
-        Widgets.Checkbox(rect.x, rect.y, ref newValue, CheckboxSize, disabled: EditingDisabled);
-        return newValue != value;
+        if (painter.Checkbox(CheckboxRect(), StateFor(value), StateFor(!value), EditingDisabled, canBePartial: false, visibleRect: visibleRect) is { } newState)
+            return newState == MultiCheckboxState.On;
+        return null;
     }
+
+    private static MultiCheckboxState StateFor(bool value) => value ? MultiCheckboxState.On : MultiCheckboxState.Off;
 
     private void DoMaterialLabel(ThingDef material, string tooltip)
     {
@@ -178,7 +193,9 @@ public class Listing_NaturalMaterials(Dialog_NaturalMaterials dialog) : Listing_
     private static string GetMaterialStatus(ThingDef material)
     {
         if (Settings.thingsMadeFromStuffDef.TryGetValue(material.defName, out var value))
-            return value ? "WoodIsNaturalStatusNatural".Translate() : "WoodIsNaturalStatusNotNatural".Translate();
+            return value
+                ? "WoodIsNaturalStatusNatural".Translate()
+                : "WoodIsNaturalStatusNotNatural".Translate();
         if (!material.HasStuffCategories)
             return "WoodIsNaturalStatusNoCategoryNotNatural".Translate();
         return material.IsNaturalMaterialByCategory()

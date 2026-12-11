@@ -155,12 +155,7 @@ public class Dialog_NaturalMaterials : Window
         Widgets.EndScrollView();
     }
 
-    // ButtonText never reports a press while inactive
-    private static bool DoButton(Rect rect, string label)
-    {
-        using (new TextBlock(EditingDisabled ? Widgets.InactiveColor : Color.white))
-            return Widgets.ButtonText(rect, label, active: !EditingDisabled);
-    }
+    private static bool DoButton(Rect rect, string label) => WidgetsExtended.ButtonText(rect, label, EditingDisabled);
 
     public override void PostClose()
     {

@@ -8,10 +8,13 @@
 
   <!-- Settings window button -->
   <WoodIsNaturalMaterialsButton>Natural materials ({0} categories, {1} overrides)...</WoodIsNaturalMaterialsButton>
+  <WoodIsNaturalClearUnloaded>Remove {0} unloaded</WoodIsNaturalClearUnloaded>
+  <WoodIsNaturalClearUnloadedTooltip>Settings are kept for categories and materials that aren't loaded right now, for example from a disabled DLC or a mod, so they come back when the DLC or mod is re-enabled. Click to remove them.</WoodIsNaturalClearUnloadedTooltip>
+  <WoodIsNaturalClearUnloadedConfirm>Remove the settings for {0} categories and materials that aren't loaded? If the DLC or mods that add them are enabled again, they will use their default settings.</WoodIsNaturalClearUnloadedConfirm>
 
   <!-- Natural materials dialog -->
   <WoodIsNaturalMaterialsTitle>Natural materials</WoodIsNaturalMaterialsTitle>
-  <WoodIsNaturalMaterialsDescription>Stuff counts as natural when all of its categories are checked, unless it has its own override. Other building ingredients only count as natural when checked one by one. Click a group to show its materials. A partially filled checkbox means the stuff follows its categories.</WoodIsNaturalMaterialsDescription>
+  <WoodIsNaturalMaterialsDescription>Stuff counts as natural when all of its categories are checked, unless it has its own override. Other building ingredients only count as natural when checked one by one. Click a group to show its materials. A partially filled checkbox means the stuff follows its categories. Drag from a checkbox to set every checkbox you move over to the same state.</WoodIsNaturalMaterialsDescription>
   <WoodIsNaturalResetCategories>Reset categories</WoodIsNaturalResetCategories>
   <WoodIsNaturalClearOverrides>Clear all overrides</WoodIsNaturalClearOverrides>
   <WoodIsNaturalGroupNaturalCount>{0}/{1} natural</WoodIsNaturalGroupNaturalCount>
